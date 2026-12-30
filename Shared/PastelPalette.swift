@@ -5,6 +5,8 @@ enum PastelPaletteID: String, CaseIterable {
     case lavenderMist = "lavender_mist"
     case warmTerracotta = "warm_terracotta"
     case nordicSage = "nordic_sage"
+    case winterFrost = "winter_frost"
+    case evergreenGold = "evergreen_gold"
 
     var displayName: String {
         switch self {
@@ -12,6 +14,8 @@ enum PastelPaletteID: String, CaseIterable {
         case .lavenderMist: return "Lavender Mist"
         case .warmTerracotta: return "Warm Terracotta"
         case .nordicSage: return "Nordic Sage"
+        case .winterFrost: return "Winter Frost"
+        case .evergreenGold: return "Evergreen & Champagne"
         }
     }
 }
@@ -90,6 +94,32 @@ struct PastelPalette {
                 petalPrimary: NSColor(srgbRed: 0.74, green: 0.84, blue: 0.90, alpha: 1.0),
                 petalSecondary: NSColor(srgbRed: 0.87, green: 0.89, blue: 0.84, alpha: 1.0),
                 accent: NSColor(srgbRed: 0.92, green: 0.85, blue: 0.78, alpha: 1.0)
+            )
+        case .winterFrost:
+            return PastelPalette(
+                id: .winterFrost,
+                background: NSColor(srgbRed: 0.082, green: 0.098, blue: 0.130, alpha: 1.0),
+                seedColor: NSColor(srgbRed: 0.91, green: 0.95, blue: 0.99, alpha: 1.0),
+                stemBase: NSColor(srgbRed: 0.44, green: 0.52, blue: 0.62, alpha: 1.0),
+                stemTip: NSColor(srgbRed: 0.60, green: 0.71, blue: 0.82, alpha: 1.0),
+                leafBase: NSColor(srgbRed: 0.54, green: 0.70, blue: 0.78, alpha: 1.0),
+                leafTip: NSColor(srgbRed: 0.74, green: 0.88, blue: 0.93, alpha: 1.0),
+                petalPrimary: NSColor(srgbRed: 0.74, green: 0.86, blue: 0.97, alpha: 1.0),
+                petalSecondary: NSColor(srgbRed: 0.87, green: 0.84, blue: 0.96, alpha: 1.0),
+                accent: NSColor(srgbRed: 0.98, green: 0.94, blue: 0.84, alpha: 1.0)
+            )
+        case .evergreenGold:
+            return PastelPalette(
+                id: .evergreenGold,
+                background: NSColor(srgbRed: 0.086, green: 0.106, blue: 0.098, alpha: 1.0),
+                seedColor: NSColor(srgbRed: 0.96, green: 0.89, blue: 0.74, alpha: 1.0),
+                stemBase: NSColor(srgbRed: 0.48, green: 0.41, blue: 0.36, alpha: 1.0),
+                stemTip: NSColor(srgbRed: 0.58, green: 0.51, blue: 0.43, alpha: 1.0),
+                leafBase: NSColor(srgbRed: 0.44, green: 0.62, blue: 0.53, alpha: 1.0),
+                leafTip: NSColor(srgbRed: 0.64, green: 0.79, blue: 0.69, alpha: 1.0),
+                petalPrimary: NSColor(srgbRed: 0.91, green: 0.66, blue: 0.67, alpha: 1.0),
+                petalSecondary: NSColor(srgbRed: 0.95, green: 0.84, blue: 0.69, alpha: 1.0),
+                accent: NSColor(srgbRed: 0.98, green: 0.93, blue: 0.78, alpha: 1.0)
             )
         }
     }

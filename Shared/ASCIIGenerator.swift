@@ -16,6 +16,35 @@ enum ArtKind: String, CaseIterable {
     case willowFern = "willow_fern"
     case fibonacciSpiral = "fibonacci_spiral"
 
+    // New Year Collection (15 festive artworks)
+    case nyPineTree = "ny_pine_tree"
+    case nySpiralTree = "ny_spiral_tree"
+    case nyCrystalSnowflake = "ny_crystal_snowflake"
+    case nyLaceSnowflake = "ny_lace_snowflake"
+    case nySnowflakeConstellation = "ny_snowflake_cluster"
+    case nySnowman = "ny_snowman"
+    case nyMidnightClock = "ny_midnight_clock"
+    case nyFireworks = "ny_fireworks"
+    case nyChampagne = "ny_champagne"
+    case nyGiftBox = "ny_gift_box"
+    case nyHollyWreath = "ny_holly_wreath"
+    case nyOrnaments = "ny_ornaments"
+    case nySnowGlobe = "ny_snow_globe"
+    case nyCozyCabin = "ny_cozy_cabin"
+    case nyCandleLight = "ny_candle_light"
+
+    var isNewYear: Bool {
+        rawValue.hasPrefix("ny_")
+    }
+
+    static var classicCases: [ArtKind] {
+        allCases.filter { !$0.isNewYear }
+    }
+
+    static var newYearCases: [ArtKind] {
+        allCases.filter { $0.isNewYear }
+    }
+
     var displayName: String {
         switch self {
         case .peony: return "Lush Peony"
@@ -32,6 +61,21 @@ enum ArtKind: String, CaseIterable {
         case .crystalGeometry: return "Crystal Geometry"
         case .willowFern: return "Willow & Fern"
         case .fibonacciSpiral: return "Pastel Spiral"
+        case .nyPineTree: return "Festive Pine Tree"
+        case .nySpiralTree: return "Spiral Garland Tree"
+        case .nyCrystalSnowflake: return "Crystal Snowflake"
+        case .nyLaceSnowflake: return "Frost Lace Snowflake"
+        case .nySnowflakeConstellation: return "Snowflake Cluster"
+        case .nySnowman: return "Winter Snowman"
+        case .nyMidnightClock: return "Midnight Clock"
+        case .nyFireworks: return "Midnight Fireworks"
+        case .nyChampagne: return "Champagne Flutes"
+        case .nyGiftBox: return "Wrapped Gift Box"
+        case .nyHollyWreath: return "Holiday Wreath"
+        case .nyOrnaments: return "Hanging Ornaments"
+        case .nySnowGlobe: return "Winter Snow Globe"
+        case .nyCozyCabin: return "Snowy Winter Cabin"
+        case .nyCandleLight: return "New Year Candle"
         }
     }
 }
@@ -95,6 +139,36 @@ final class ASCIIGenerator {
             return generateWillowFern(cols: safeCols, rows: safeRows, densityMultiplier: mult)
         case .fibonacciSpiral:
             return generateFibonacciSpiral(cols: safeCols, rows: safeRows, densityMultiplier: mult)
+        case .nyPineTree:
+            return generateNYPineTree(cols: safeCols, rows: safeRows, densityMultiplier: mult)
+        case .nySpiralTree:
+            return generateNYSpiralTree(cols: safeCols, rows: safeRows, densityMultiplier: mult)
+        case .nyCrystalSnowflake:
+            return generateNYCrystalSnowflake(cols: safeCols, rows: safeRows, densityMultiplier: mult)
+        case .nyLaceSnowflake:
+            return generateNYLaceSnowflake(cols: safeCols, rows: safeRows, densityMultiplier: mult)
+        case .nySnowflakeConstellation:
+            return generateNYSnowflakeCluster(cols: safeCols, rows: safeRows, densityMultiplier: mult)
+        case .nySnowman:
+            return generateNYSnowman(cols: safeCols, rows: safeRows, densityMultiplier: mult)
+        case .nyMidnightClock:
+            return generateNYMidnightClock(cols: safeCols, rows: safeRows, densityMultiplier: mult)
+        case .nyFireworks:
+            return generateNYFireworks(cols: safeCols, rows: safeRows, densityMultiplier: mult)
+        case .nyChampagne:
+            return generateNYChampagne(cols: safeCols, rows: safeRows, densityMultiplier: mult)
+        case .nyGiftBox:
+            return generateNYGiftBox(cols: safeCols, rows: safeRows, densityMultiplier: mult)
+        case .nyHollyWreath:
+            return generateNYHollyWreath(cols: safeCols, rows: safeRows, densityMultiplier: mult)
+        case .nyOrnaments:
+            return generateNYOrnaments(cols: safeCols, rows: safeRows, densityMultiplier: mult)
+        case .nySnowGlobe:
+            return generateNYSnowGlobe(cols: safeCols, rows: safeRows, densityMultiplier: mult)
+        case .nyCozyCabin:
+            return generateNYCozyCabin(cols: safeCols, rows: safeRows, densityMultiplier: mult)
+        case .nyCandleLight:
+            return generateNYCandleLight(cols: safeCols, rows: safeRows, densityMultiplier: mult)
         }
     }
 
@@ -882,14 +956,14 @@ final class ASCIIGenerator {
 
     // MARK: - Helpers
 
-    private struct GridKey: Hashable {
+    struct GridKey: Hashable {
         let col: Int
         let row: Int
     }
 
-    private func putCell(_ grid: inout [GridKey: ASCIICell], col: Int, row: Int, char: Character, role: CellRole, depth: Double) {
+    func putCell(_ grid: inout [GridKey: ASCIICell], col: Int, row: Int, char: Character, role: CellRole, depth: Double, overwrite: Bool = false) {
         let key = GridKey(col: col, row: row)
-        if let existing = grid[key], existing.depth < depth {
+        if !overwrite, let existing = grid[key], existing.depth < depth {
             return
         }
         grid[key] = ASCIICell(
@@ -902,7 +976,7 @@ final class ASCIIGenerator {
         )
     }
 
-    private func branchChar(for angle: Double, level: Int) -> Character {
+    func branchChar(for angle: Double, level: Int) -> Character {
         let norm = atan2(sin(angle), cos(angle))
         if abs(norm + .pi / 2) < 0.28 {
             return level == 0 ? "|" : "│"
@@ -915,7 +989,7 @@ final class ASCIIGenerator {
         }
     }
 
-    private func lineChar(dx: Double, dy: Double) -> Character {
+    func lineChar(dx: Double, dy: Double) -> Character {
         let angle = abs(atan2(dy, dx))
         if angle < 0.35 || angle > (.pi - 0.35) {
             return "-"
@@ -928,7 +1002,7 @@ final class ASCIIGenerator {
         }
     }
 
-    private func finalizeArtwork(kind: ArtKind, seedCol: Int, seedRow: Int, grid: [GridKey: ASCIICell]) -> ASCIIArtwork {
+    func finalizeArtwork(kind: ArtKind, seedCol: Int, seedRow: Int, grid: [GridKey: ASCIICell]) -> ASCIIArtwork {
         let sorted = grid.values.sorted { $0.depth < $1.depth }
         return ASCIIArtwork(kind: kind, seedCol: seedCol, seedRow: seedRow, cells: sorted)
     }
