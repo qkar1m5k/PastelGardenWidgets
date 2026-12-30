@@ -33,9 +33,9 @@ struct PastelGardenWidgetsApp: App {
     var body: some Scene {
         Window("PastelGarden Widgets", id: "main") {
             WidgetsSettingsView()
-                .frame(minWidth: 780, minHeight: 560)
+                .frame(minWidth: 800, minHeight: 610)
         }
-        .defaultSize(width: 840, height: 610)
+        .defaultSize(width: 860, height: 650)
     }
 }
 
@@ -49,9 +49,21 @@ struct WidgetsSettingsView: View {
     @State private var statusText: String = "Changes sync automatically to WidgetKit"
 
     private let generator = ASCIIGenerator()
+    private let tileColorPresets: [(name: String, hex: String)] = [
+        ("Slate", "#181A1F"),
+        ("Pine", "#161E1B"),
+        ("Plum", "#201826"),
+        ("Espresso", "#211B18"),
+        ("Ocean", "#13202B"),
+        ("Black", "#000000")
+    ]
 
     private var currentConfig: WidgetSlotConfig {
         settings.config(for: selectedSlot, size: selectedSize)
+    }
+
+    private var previewTileBackground: NSColor {
+        currentConfig.resolvedBackgroundColor(for: previewPalette)
     }
 
     var body: some View {
@@ -112,15 +124,22 @@ struct WidgetsSettingsView: View {
 
                                 ForEach(WidgetSizeKey.allCases) { size in
                                     let isSelected = (selectedSlot == slot && selectedSize == size)
+                                    let cellCfg = settings.config(for: slot, size: size)
                                     Button {
                                         selectedSlot = slot
                                         selectedSize = size
                                         regeneratePreview()
                                     } label: {
                                         VStack(spacing: 2) {
-                                            Text(size.displayName)
-                                                .font(.caption.weight(.semibold))
-                                            Text(shortSummary(for: settings.config(for: slot, size: size)))
+                                            HStack(spacing: 4) {
+                                                Circle()
+                                                    .fill(tileIndicatorColor(for: cellCfg, slot: slot))
+                                                    .overlay(Circle().stroke(Color.white.opacity(0.35), lineWidth: 0.5))
+                                                    .frame(width: 7, height: 7)
+                                                Text(size.displayName)
+                                                    .font(.caption.weight(.semibold))
+                                            }
+                                            Text(shortSummary(for: cellCfg))
                                                 .font(.system(size: 9))
                                                 .foregroundStyle(isSelected ? .white.opacity(0.85) : .secondary)
                                                 .lineLimit(1)
@@ -261,6 +280,104 @@ struct WidgetsSettingsView: View {
                             }
                             .labelsHidden()
                         }
+
+                        Divider()
+
+                        HStack {
+                            Text("Tile Color")
+                                .frame(width: 115, alignment: .trailing)
+                                .foregroundStyle(.secondary)
+
+                            HStack(spacing: 7) {
+                                Button {
+                                    var cfg = currentConfig
+                                    cfg.customBackgroundHex = nil
+                                    settings.setConfig(cfg, for: selectedSlot, size: selectedSize)
+                                    saveAndRefresh(message: "Tile color set to palette default")
+                                } label: {
+                                    Text("Palette")
+                                        .font(.caption.weight(.medium))
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 4)
+                                        .background(
+                                            RoundedRectangle(cornerRadius: 6)
+                                                .fill(currentConfig.customBackgroundHex == nil ? Color.accentColor : Color.primary.opacity(0.08))
+                                        )
+                                        .foregroundStyle(currentConfig.customBackgroundHex == nil ? .white : .primary)
+                                }
+                                .buttonStyle(.plain)
+
+                                ForEach(tileColorPresets, id: \.hex) { preset in
+                                    let isPresetSelected = currentConfig.customBackgroundHex?.uppercased() == preset.hex
+                                    Button {
+                                        var cfg = currentConfig
+                                        cfg.customBackgroundHex = preset.hex
+                                        settings.setConfig(cfg, for: selectedSlot, size: selectedSize)
+                                        saveAndRefresh(message: "Tile color set to \(preset.name)")
+                                    } label: {
+                                        Circle()
+                                            .fill(Color(nsColor: NSColor.fromHex(preset.hex) ?? .black))
+                                            .frame(width: 18, height: 18)
+                                            .overlay(
+                                                Circle()
+                                                    .stroke(isPresetSelected ? Color.accentColor : Color.white.opacity(0.35), lineWidth: isPresetSelected ? 2.2 : 0.8)
+                                            )
+                                    }
+                                    .buttonStyle(.plain)
+                                    .help(preset.name)
+                                }
+
+                                ColorPicker(
+                                    "",
+                                    selection: Binding(
+                                        get: {
+                                            Color(nsColor: currentConfig.resolvedBackgroundColor(for: previewPalette))
+                                        },
+                                        set: { newColor in
+                                            let ns = NSColor(newColor)
+                                            var cfg = currentConfig
+                                            cfg.customBackgroundHex = ns.toHexString()
+                                            settings.setConfig(cfg, for: selectedSlot, size: selectedSize)
+                                            saveAndRefresh(message: "Custom tile color updated")
+                                        }
+                                    ),
+                                    supportsOpacity: false
+                                )
+                                .labelsHidden()
+                                .help("Pick any custom tile color")
+
+                                Spacer()
+                            }
+                        }
+
+                        HStack {
+                            Text("Tile Opacity")
+                                .frame(width: 115, alignment: .trailing)
+                                .foregroundStyle(.secondary)
+
+                            Slider(
+                                value: Binding(
+                                    get: { currentConfig.clampedOpacity },
+                                    set: { newVal in
+                                        var cfg = currentConfig
+                                        cfg.backgroundOpacity = newVal
+                                        settings.setConfig(cfg, for: selectedSlot, size: selectedSize)
+                                        WidgetSettingsStore.save(settings, reloadWidgets: false)
+                                        statusText = "Opacity \(Int(round(newVal * 100)))% (click Refresh or release)"
+                                    }
+                                ),
+                                in: 0.0...1.0,
+                                step: 0.05
+                            ) { editing in
+                                if !editing {
+                                    saveAndRefresh(message: "Tile opacity \(Int(round(currentConfig.clampedOpacity * 100)))%")
+                                }
+                            }
+
+                            Text("\(Int(round(currentConfig.clampedOpacity * 100)))%")
+                                .font(.system(.caption, design: .monospaced))
+                                .frame(width: 40, alignment: .trailing)
+                        }
                     }
                     .padding(8)
                 }
@@ -299,7 +416,7 @@ struct WidgetsSettingsView: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text("PastelGarden Widgets")
                     .font(.headline)
-                Text("v1.1.0 • New Year Edition")
+                Text("v1.2.0 • New Year Edition")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -310,13 +427,41 @@ struct WidgetsSettingsView: View {
     private var previewCard: some View {
         let cardSize = previewCardDimensions
         ZStack {
+            // Desktop-like backdrop so tile color and transparency are clearly visible
             RoundedRectangle(cornerRadius: 14)
-                .fill(Color.black.opacity(0.08))
+                .fill(
+                    LinearGradient(
+                        colors: [
+                            Color(red: 0.22, green: 0.28, blue: 0.39),
+                            Color(red: 0.34, green: 0.26, blue: 0.38),
+                            Color(red: 0.19, green: 0.31, blue: 0.34)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .overlay(
+                    HStack(spacing: 28) {
+                        Circle()
+                            .fill(Color.white.opacity(0.10))
+                            .frame(width: 90, height: 90)
+                            .offset(x: -40, y: -25)
+                        Circle()
+                            .fill(Color.pink.opacity(0.12))
+                            .frame(width: 120, height: 120)
+                            .offset(x: 45, y: 30)
+                    }
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 14))
 
             ZStack {
                 RoundedRectangle(cornerRadius: 18)
-                    .fill(Color(nsColor: previewPalette.background))
-                    .shadow(color: .black.opacity(0.25), radius: 8, y: 4)
+                    .fill(Color(nsColor: previewTileBackground).opacity(currentConfig.clampedOpacity))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 18)
+                            .stroke(Color.white.opacity(0.16), lineWidth: 1)
+                    )
+                    .shadow(color: .black.opacity(0.22), radius: 8, y: 4)
 
                 previewCardContent
                     .padding(12)
@@ -448,11 +593,20 @@ struct WidgetsSettingsView: View {
         return fmt.string(from: Date())
     }
 
+    private func tileIndicatorColor(for cfg: WidgetSlotConfig, slot: Int) -> Color {
+        let palette = PastelPalette.palette(for: cfg.resolvePaletteID(slot: slot, offset: 0))
+        return Color(nsColor: cfg.resolvedBackgroundColor(for: palette)).opacity(max(0.2, cfg.clampedOpacity))
+    }
+
     private func shortSummary(for cfg: WidgetSlotConfig) -> String {
+        let base: String
         if cfg.artChoice != "auto", let kind = ArtKind(rawValue: cfg.artChoice) {
-            return kind.displayName
+            base = kind.displayName
+        } else {
+            base = cfg.infoMode.displayName
         }
-        return cfg.infoMode.displayName
+        let pct = Int(round(cfg.clampedOpacity * 100))
+        return pct < 100 ? "\(pct)% • \(base)" : base
     }
 
     private func saveAndRefresh(message: String) {

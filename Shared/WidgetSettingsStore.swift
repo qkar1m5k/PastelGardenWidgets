@@ -1,4 +1,5 @@
-import Foundation
+import Cocoa
+import SwiftUI
 import WidgetKit
 
 enum WidgetSizeKey: String, Codable, CaseIterable, Identifiable {
@@ -40,9 +41,43 @@ enum WidgetInfoMode: String, Codable, CaseIterable, Identifiable {
 }
 
 struct WidgetSlotConfig: Codable, Equatable {
-    var artChoice: String       // "auto" or ArtKind.rawValue
-    var paletteChoice: String   // "auto" or PastelPaletteID.rawValue
+    var artChoice: String           // "auto" or ArtKind.rawValue
+    var paletteChoice: String       // "auto" or PastelPaletteID.rawValue
     var infoMode: WidgetInfoMode
+    var customBackgroundHex: String? // nil = use palette background
+    var backgroundOpacity: Double    // 0.0 ... 1.0
+
+    enum CodingKeys: String, CodingKey {
+        case artChoice
+        case paletteChoice
+        case infoMode
+        case customBackgroundHex
+        case backgroundOpacity
+    }
+
+    init(
+        artChoice: String,
+        paletteChoice: String,
+        infoMode: WidgetInfoMode,
+        customBackgroundHex: String? = nil,
+        backgroundOpacity: Double = 1.0
+    ) {
+        self.artChoice = artChoice
+        self.paletteChoice = paletteChoice
+        self.infoMode = infoMode
+        self.customBackgroundHex = customBackgroundHex
+        self.backgroundOpacity = max(0.0, min(1.0, backgroundOpacity))
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.artChoice = try c.decodeIfPresent(String.self, forKey: .artChoice) ?? "auto"
+        self.paletteChoice = try c.decodeIfPresent(String.self, forKey: .paletteChoice) ?? "auto"
+        self.infoMode = try c.decodeIfPresent(WidgetInfoMode.self, forKey: .infoMode) ?? .dateAndTitle
+        self.customBackgroundHex = try c.decodeIfPresent(String.self, forKey: .customBackgroundHex)
+        let rawOpacity = try c.decodeIfPresent(Double.self, forKey: .backgroundOpacity) ?? 1.0
+        self.backgroundOpacity = max(0.0, min(1.0, rawOpacity))
+    }
 
     static func defaultConfig(slot: Int, size: WidgetSizeKey) -> WidgetSlotConfig {
         let info: WidgetInfoMode
@@ -57,7 +92,13 @@ struct WidgetSlotConfig: Codable, Equatable {
         case (3, .medium): info = .paletteAndTitle
         default: info = .dateAndTitle
         }
-        return WidgetSlotConfig(artChoice: "auto", paletteChoice: "auto", infoMode: info)
+        return WidgetSlotConfig(
+            artChoice: "auto",
+            paletteChoice: "auto",
+            infoMode: info,
+            customBackgroundHex: nil,
+            backgroundOpacity: 1.0
+        )
     }
 
     func resolvePaletteID(slot: Int, offset: Int) -> PastelPaletteID {
@@ -73,6 +114,39 @@ struct WidgetSlotConfig: Codable, Equatable {
             return [explicit]
         }
         return Set(newYearMode ? ArtKind.newYearCases : ArtKind.classicCases)
+    }
+
+    var clampedOpacity: Double {
+        max(0.0, min(1.0, backgroundOpacity))
+    }
+
+    func resolvedBackgroundColor(for palette: PastelPalette) -> NSColor {
+        if let hex = customBackgroundHex, let custom = NSColor.fromHex(hex) {
+            return custom
+        }
+        return palette.background
+    }
+}
+
+extension NSColor {
+    static func fromHex(_ hex: String) -> NSColor? {
+        let cleaned = hex.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "#", with: "")
+        guard cleaned.count == 6, let rgb = UInt64(cleaned, radix: 16) else {
+            return nil
+        }
+        let r = CGFloat((rgb >> 16) & 0xFF) / 255.0
+        let g = CGFloat((rgb >> 8) & 0xFF) / 255.0
+        let b = CGFloat(rgb & 0xFF) / 255.0
+        return NSColor(srgbRed: r, green: g, blue: b, alpha: 1.0)
+    }
+
+    func toHexString() -> String {
+        let srgb = usingColorSpace(.sRGB) ?? self
+        let r = Int(round(max(0, min(1, srgb.redComponent)) * 255))
+        let g = Int(round(max(0, min(1, srgb.greenComponent)) * 255))
+        let b = Int(round(max(0, min(1, srgb.blueComponent)) * 255))
+        return String(format: "#%02X%02X%02X", r, g, b)
     }
 }
 

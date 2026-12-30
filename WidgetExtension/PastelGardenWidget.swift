@@ -7,6 +7,8 @@ struct PastelArtEntry: TimelineEntry {
     let palette: PastelPalette
     let artTitle: String
     let infoMode: WidgetInfoMode
+    let backgroundColor: NSColor
+    let backgroundOpacity: Double
 }
 
 struct PastelArtProvider: TimelineProvider {
@@ -106,7 +108,9 @@ struct PastelArtProvider: TimelineProvider {
             artImage: cgImage,
             palette: palette,
             artTitle: artwork.kind.displayName,
-            infoMode: config.infoMode
+            infoMode: config.infoMode,
+            backgroundColor: config.resolvedBackgroundColor(for: palette),
+            backgroundOpacity: config.clampedOpacity
         )
     }
 
@@ -135,7 +139,8 @@ struct PastelGardenWidgetEntryView: View {
             }
         }
         .containerBackground(for: .widget) {
-            Color(nsColor: entry.palette.background)
+            Color(nsColor: entry.backgroundColor)
+                .opacity(entry.backgroundOpacity)
         }
     }
 
