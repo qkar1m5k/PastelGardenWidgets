@@ -13,6 +13,8 @@ LOCAL_APP="$SCRIPT_DIR/$APP_NAME"
 
 echo "Installing PastelGarden Widgets..."
 
+killall PastelGardenWidgets 2>/dev/null || true
+
 if [[ -d "$LOCAL_APP" ]]; then
     rm -rf "$TARGET_APP"
     cp -R "$LOCAL_APP" "$TARGET_APP"
@@ -38,6 +40,7 @@ xattr -dr com.apple.quarantine "$TARGET_APP" 2>/dev/null || true
 # Re-sign inside-out preserving extension sandbox entitlements
 codesign --force --sign - --preserve-metadata=entitlements "$TARGET_APP/Contents/PlugIns/$EXT_NAME"
 codesign --force --sign - "$TARGET_APP"
+touch "$TARGET_APP"
 
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$TARGET_APP"
 pluginkit -a "$TARGET_APP/Contents/PlugIns/$EXT_NAME" || true

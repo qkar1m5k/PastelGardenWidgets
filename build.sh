@@ -100,9 +100,11 @@ if [[ "${1:-}" == "--release" ]]; then
 fi
 
 # Install to /Applications and register with LaunchServices & pluginkit
+killall PastelGardenWidgets 2>/dev/null || true
 rm -rf "$INSTALL_DIR/$APP_NAME"
 cp -R "$APP_DIR" "$INSTALL_DIR/$APP_NAME"
 xattr -dr com.apple.quarantine "$INSTALL_DIR/$APP_NAME" 2>/dev/null || true
+touch "$INSTALL_DIR/$APP_NAME"
 
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$INSTALL_DIR/$APP_NAME"
 pluginkit -a "$INSTALL_DIR/$APP_NAME/Contents/PlugIns/$EXT_NAME" || true
